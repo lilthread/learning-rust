@@ -17,21 +17,28 @@ impl Queue {
 fn send_tx(q: Queue, tx: mpsc::Sender<u32>) {
     // TODO: We want to send `tx` to both threads. But currently, it is moved
     // into the first thread. How could you solve this problem?
-    thread::spawn(move || {
-        for val in q.first_half {
+
+    let first = q.first_half;
+    let second = q.second_half;
+
+    let tx2 = tx.clone();
+    let handle1 = thread::spawn(move || {
+        for val in first {
             println!("Sending {val:?}");
-            tx.send(val).unwrap();
+            tx2.send(val).unwrap();
             thread::sleep(Duration::from_millis(250));
         }
     });
 
-    thread::spawn(move || {
-        for val in q.second_half {
+    let handle2 = thread::spawn(move || {
+        for val in second {
             println!("Sending {val:?}");
             tx.send(val).unwrap();
             thread::sleep(Duration::from_millis(250));
         }
     });
+    let _ = handle1.join();
+    let _ = handle2.join();
 }
 
 fn main() {
